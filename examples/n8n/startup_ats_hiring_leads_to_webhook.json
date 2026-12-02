@@ -1,0 +1,59 @@
+{
+  "name": "Startup ATS Hiring Signals -> Slack/Discord Webhook (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "ats-schedule-1",
+      "name": "Daily Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/flymilkbear~startup-ats-hiring-signal-lead-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{$env.APIFY_TOKEN}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"greenhouseBoards\": [\"cloudflare\", \"vercel\", \"figma\", \"stripe\"],\n  \"leverBoards\": [],\n  \"roleKeywords\": [\"AI\", \"Sales\", \"RevOps\", \"Security\", \"Data\"],\n  \"maxJobsPerCompany\": 25,\n  \"deduplicateAcrossRuns\": true\n}"
+      },
+      "id": "ats-apify-1",
+      "name": "Fetch New ATS Hiring Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ALERT_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": \"New Hiring Signal: \" + $json.company + \" - \" + $json.title + \" (\" + $json.url + \")\"}"
+      },
+      "id": "ats-webhook-1",
+      "name": "Send Alert to Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Daily Trigger": {
+      "main": [[{ "node": "Fetch New ATS Hiring Leads", "type": "main", "index": 0 }]]
+    },
+    "Fetch New ATS Hiring Leads": {
+      "main": [[{ "node": "Send Alert to Slack or Discord", "type": "main", "index": 0 }]]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "Docs to Clean Markdown RAG Delta Sync (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 168 }]
+        }
+      },
+      "id": "rag-schedule-1",
+      "name": "Weekly Docs Sync",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/flymilkbear~docs-to-clean-markdown-rag-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{$env.APIFY_TOKEN}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"startUrls\": [\"https://docs.python.org/3/tutorial/introduction.html\"],\n  \"crawlSubpages\": true,\n  \"maxPages\": 15,\n  \"chunkSizeChars\": 1500,\n  \"onlyChangedPages\": true\n}"
+      },
+      "id": "rag-apify-1",
+      "name": "Extract Changed Markdown Chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Docs Sync": {
+      "main": [[{ "node": "Extract Changed Markdown Chunks", "type": "main", "index": 0 }]]
+    }
+  }
+}

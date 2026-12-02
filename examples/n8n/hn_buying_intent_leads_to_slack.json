@@ -1,0 +1,59 @@
+{
+  "name": "Hacker News Buying-Intent Leads -> Slack/Discord (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 6 }]
+        }
+      },
+      "id": "hn-schedule-1",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/flymilkbear~hn-buying-intent-lead-monitor/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{$env.APIFY_TOKEN}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"queries\": [\"Ask HN: best tool\", \"alternative to\", \"automate workflow\"],\n  \"contentType\": \"story\",\n  \"minPoints\": 0,\n  \"maxItemsPerQuery\": 20,\n  \"deduplicateAcrossRuns\": true\n}"
+      },
+      "id": "hn-apify-1",
+      "name": "Scan HN Buying Intent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.ALERT_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": \"HN Lead: \" + $json.title + \" -> \" + ($json.hnUrl || $json.url)}"
+      },
+      "id": "hn-webhook-1",
+      "name": "Notify Slack or Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": {
+      "main": [[{ "node": "Scan HN Buying Intent", "type": "main", "index": 0 }]]
+    },
+    "Scan HN Buying Intent": {
+      "main": [[{ "node": "Notify Slack or Discord", "type": "main", "index": 0 }]]
+    }
+  }
+}
